@@ -1,4 +1,4 @@
-import { authEnv } from '@adopt-ai/auth';
+import { oktaSettings } from '@adopt-ai/auth';
 import { AmbientOrbs, AmbientRings, BrandMark, Eyebrow } from '@adopt-ai/ui-web';
 
 import type { Metadata } from 'next';
@@ -16,11 +16,6 @@ export default async function PortalLoginPage({
   searchParams: Promise<{ error?: string }>;
 }) {
   const { error } = await searchParams;
-  const oktaConfigured = !!(
-    authEnv.AUTH_OKTA_ID &&
-    authEnv.AUTH_OKTA_SECRET &&
-    authEnv.AUTH_OKTA_ISSUER
-  );
 
   return (
     <main className="bg-void text-cream relative min-h-screen overflow-hidden">
@@ -35,7 +30,7 @@ export default async function PortalLoginPage({
           <Eyebrow tone="glow">Client Portal</Eyebrow>
         </div>
 
-        <PortalLoginCard urlError={error} showSso={oktaConfigured} />
+        <PortalLoginCard urlError={error} showSso={oktaSettings !== null} />
 
         <p className="text-label text-cream-soft tracking-label mt-12 font-mono font-medium uppercase">
           © 2026 Adopt AI

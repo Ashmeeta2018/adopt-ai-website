@@ -3,7 +3,7 @@ import { PrismaAdapter } from '@auth/prisma-adapter';
 import Okta from 'next-auth/providers/okta';
 import Resend from 'next-auth/providers/resend';
 
-import { authEnv } from './env';
+import { authEnv, oktaSettings } from './env';
 
 import type { NextAuthConfig } from 'next-auth';
 
@@ -84,15 +84,7 @@ export const authConfig: NextAuthConfig = {
           }),
         ]
       : []),
-    ...(authEnv.AUTH_OKTA_ID && authEnv.AUTH_OKTA_SECRET && authEnv.AUTH_OKTA_ISSUER
-      ? [
-          Okta({
-            clientId: authEnv.AUTH_OKTA_ID,
-            clientSecret: authEnv.AUTH_OKTA_SECRET,
-            issuer: authEnv.AUTH_OKTA_ISSUER,
-          }),
-        ]
-      : []),
+    ...(oktaSettings ? [Okta(oktaSettings)] : []),
   ],
   callbacks: {
     redirect({ url, baseUrl }) {

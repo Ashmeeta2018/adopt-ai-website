@@ -28,9 +28,10 @@ test.describe('Portal login page (/portal)', () => {
     await expect(page.getByRole('textbox').first()).toBeVisible();
   });
 
-  test('shows SSO button', async ({ page }) => {
+  test('offers no SSO button while Okta is off', async ({ page }) => {
     await page.goto('/portal');
-    await expect(page.getByRole('button', { name: /SSO|Okta/i })).toBeVisible();
+    await expect(page.getByRole('button', { name: /sign-in link/i })).toBeVisible();
+    await expect(page.getByRole('button', { name: /SSO|Okta/i })).toHaveCount(0);
   });
 
   test('shows the copyright line', async ({ page }) => {

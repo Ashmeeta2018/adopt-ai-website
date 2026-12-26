@@ -12,7 +12,7 @@ The audit trail is **git history**. Don't add backup copies of files or markdown
 - **Mobile app:** Expo SDK + React Native + Expo Router (iOS + Android)
 - **API:** Next.js Route Handlers + tRPC + Zod
 - **DB:** Postgres + Prisma
-- **Auth:** Auth.js v5 (email magic-link + Okta OIDC)
+- **Auth:** Auth.js v5 (email magic-link; Okta OIDC only with `AUTH_OKTA_ENABLED=true`)
 - **Styling:** Tailwind CSS v4 (web) / StyleSheet API (mobile), tokens shared via `packages/tokens`
 - **Tests:** Vitest + Playwright (web), Jest + RNTL + Maestro (mobile)
 - **CI:** GitHub Actions

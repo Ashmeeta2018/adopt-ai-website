@@ -1,3 +1,4 @@
+import { oktaSettings } from '@adopt-ai/auth';
 import { prisma } from '@adopt-ai/db';
 
 import { auth } from '@/lib/auth';
@@ -26,10 +27,9 @@ export interface TrpcContext {
  * Returns the user's email if valid, null otherwise.
  */
 async function validateOktaToken(token: string): Promise<string | null> {
-  const issuer = process.env.AUTH_OKTA_ISSUER;
-  if (!issuer) return null;
+  if (!oktaSettings) return null;
   try {
-    const res = await fetch(`${issuer}/userinfo`, {
+    const res = await fetch(`${oktaSettings.issuer}/userinfo`, {
       headers: { Authorization: `Bearer ${token}` },
     });
     if (!res.ok) return null;

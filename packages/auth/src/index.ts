@@ -1,2 +1,2 @@
 export { authConfig } from './config';
-export { authEnv } from './env';
+export { authEnv, oktaSettings } from './env';
