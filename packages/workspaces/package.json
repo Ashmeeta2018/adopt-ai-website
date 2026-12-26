@@ -15,7 +15,7 @@
   },
   "dependencies": {
     "@adopt-ai/db": "workspace:*",
-    "zod": "^4.1.0"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@adopt-ai/config-eslint": "workspace:*",

@@ -27,7 +27,7 @@
   },
   "peerDependencies": {
     "@types/react": "^19",
-    "next": "^15",
+    "next": "^16.5.3",
     "react": "^19",
     "react-dom": "^19"
   }

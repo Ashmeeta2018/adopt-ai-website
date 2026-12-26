@@ -16,9 +16,9 @@
   },
   "dependencies": {
     "@adopt-ai/db": "workspace:*",
-    "@auth/prisma-adapter": "^2.7.4",
-    "next-auth": "5.0.0-beta.25",
-    "zod": "^4.1.0"
+    "@auth/prisma-adapter": "^2.11.3",
+    "next-auth": "5.0.0-beta.32",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@adopt-ai/config-eslint": "workspace:*",
@@ -26,6 +26,6 @@
     "typescript": "^5.7.3"
   },
   "peerDependencies": {
-    "next": "^15 || ^16"
+    "next": "^16.5.3"
   }
 }

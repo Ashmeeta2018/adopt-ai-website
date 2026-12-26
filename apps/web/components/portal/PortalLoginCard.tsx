@@ -111,15 +111,11 @@ export function PortalLoginCard({ urlError, showSso = false }: PortalLoginCardPr
             className="w-full"
             type="button"
             onClick={() => {
-              signIn('okta', { callbackUrl: '/portal/dashboard' })
-                .then((result) => {
-                  if (result?.error) {
-                    setAuthError('SSO sign-in failed. Please try again.');
-                  }
-                })
-                .catch(() => {
-                  setAuthError('SSO sign-in failed. Please try again.');
-                });
+              // Leaves for Okta, so there is no answer to read here. A failure on the
+              // way back arrives as ?error= in the address.
+              signIn('okta', { callbackUrl: '/portal/dashboard' }).catch(() => {
+                setAuthError('SSO sign-in failed. Please try again.');
+              });
             }}
           >
             Continue with SSO (Okta) ↗
