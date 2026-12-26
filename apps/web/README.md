@@ -1,0 +1,4 @@
+# Website
+
+- Every push to `master` goes live. Other branches only get a preview.
+- Vercel skips the build when nothing in `apps/web`, `packages` or the lockfile changed.
