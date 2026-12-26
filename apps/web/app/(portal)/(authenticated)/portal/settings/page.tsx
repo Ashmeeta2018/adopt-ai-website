@@ -1,0 +1,120 @@
+'use client';
+
+import { Eyebrow, GlassCard } from '@adopt-ai/ui-web';
+
+import { trpc } from '@/lib/trpc/client';
+
+// ── Display helpers ────────────────────────────────────────────
+
+/** "Ada Lovelace" → "AL",  "ada" → "A",  "" → "?" */
+function initials(name: string): string {
+  return (
+    name
+      .trim()
+      .split(/\s+/)
+      .map((w) => w[0]?.toUpperCase() ?? '')
+      .slice(0, 2)
+      .join('') || '?'
+  );
+}
+
+const PLAN_DISPLAY: Record<string, { label: string; billing: string }> = {
+  spark: { label: 'Spark', billing: '$149 / mo operate' },
+  lift: { label: 'Lift', billing: '$499 / mo operate' },
+  scale: { label: 'Scale', billing: 'from $799 / mo operate' },
+};
+
+const ROLE_DISPLAY: Record<string, string> = {
+  OWNER: 'Owner',
+  ADMIN: 'Admin',
+  MEMBER: 'Member',
+};
+
+// ── Page ──────────────────────────────────────────────────────
+
+export default function SettingsPage() {
+  const { data, isLoading } = trpc.portal.getSettings.useQuery();
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-32">
+        <div className="border-accent h-8 w-8 animate-spin rounded-full border-2 border-t-transparent" />
+      </div>
+    );
+  }
+
+  if (!data) return null;
+
+  const plan = PLAN_DISPLAY[data.organisation.plan] ?? {
+    label: data.organisation.plan,
+    billing: '—',
+  };
+  const roleText = ROLE_DISPLAY[data.role] ?? data.role;
+  const avatar = initials(data.user.name || data.user.email);
+
+  const sections = [
+    {
+      title: 'Account',
+      items: [
+        { label: 'Email', value: data.user.email },
+        { label: 'Name', value: data.user.name || '—' },
+        { label: 'Role', value: roleText },
+      ],
+    },
+    {
+      title: 'Workspace',
+      items: [
+        { label: 'Organisation', value: data.organisation.name },
+        { label: 'Plan', value: plan.label },
+        { label: 'Billing', value: plan.billing },
+      ],
+    },
+    {
+      title: 'Support',
+      items: [{ label: 'Contact your architect', value: 'Use the contact page' }],
+    },
+  ];
+
+  return (
+    <div className="space-y-8">
+      <div>
+        <Eyebrow tone="cream">Workspace configuration</Eyebrow>
+        <h1 className="font-display text-cream text-heading mt-2 font-semibold">Settings</h1>
+      </div>
+
+      <div className="flex items-start gap-8">
+        {/* Avatar — initials derived from the signed-in user's name */}
+        <div className="flex flex-col items-center gap-3">
+          <div className="bg-cream/10 flex h-20 w-20 items-center justify-center rounded-full">
+            <span className="font-display text-cream text-heading font-semibold">{avatar}</span>
+          </div>
+          <p className="text-cream-soft text-label tracking-label font-mono font-medium uppercase">
+            {roleText}
+          </p>
+        </div>
+
+        {/* Sections */}
+        <div className="flex-1 space-y-6">
+          {sections.map((section) => (
+            <GlassCard key={section.title} variant="dark">
+              <div className="p-6">
+                <Eyebrow tone="cream">{section.title}</Eyebrow>
+                <div className="mt-4 space-y-3">
+                  {section.items.map((item) => (
+                    <div
+                      key={item.label}
+                      className="border-cream/8 flex items-center justify-between border-b pb-3 last:border-0 last:pb-0"
+                    >
+                      <span className="font-body text-cream-soft text-small">{item.label}</span>
+                      <span className="text-cream text-small font-mono">{item.value}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </GlassCard>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}

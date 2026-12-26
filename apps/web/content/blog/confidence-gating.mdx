@@ -1,0 +1,99 @@
+---
+title: "Confidence gating, in three lines of code"
+date: "2026-05-18"
+category: "Engineering"
+readMinutes: 6
+featured: true
+dek: "Why a confidence threshold of 0.5 is almost never right — and what happens when you treat the gate as a product decision."
+---
+
+Take an agent that sorts inbound carrier emails for a logistics team. Urgent. Routine. Spam. Info-request. Four buckets. This is a worked example, not a customer story: the numbers below are made up to show the method.
+
+The first version of the gate usually looks like this:
+
+```typescript
+if (result.confidence < 0.5) {
+  await slack.escalate(message, result);
+} else {
+  await tms.route(message, result);
+}
+```
+
+Under 50% confident, escalate to a human. Over 50%, route it. It looks finished. It isn't.
+
+## The problem with 0.5
+
+It is easy to think of 0.5 as a "majority vote" — more likely right than wrong. But being right slightly more than half the time is a poor bar for an action nobody checks. It's just the midpoint.
+
+Say the model's confidence scores spread out like this over two weeks:
+
+| Confidence range | % of messages | Share the model gets wrong |
+|---|---|---|
+| 0.90 – 1.00 | 60% | under 1% |
+| 0.75 – 0.90 | 20% | 2% |
+| 0.50 – 0.75 | 15% | 30% |
+| 0.00 – 0.50 | 5% | most |
+
+That third band — 50 to 75 — is where the trouble is. The model is wrong often enough to cause real problems, but confident enough to clear the gate. The agent isn't bad. The gate is in the wrong place.
+
+## Treating the threshold as a product decision
+
+Stop thinking about the threshold as an engineering number. It's a business decision.
+
+Suppose a false escalation costs a coordinator four minutes. A false route — a misclassified email that gets treated as a pickup request — costs forty minutes to unwind if someone catches it quickly, and potentially a missed pickup if they don't.
+
+At ten to one, the math says: escalate far more than you think.
+
+```typescript
+const ESCALATE_BELOW = 0.8; // Not 0.5. This is a business decision.
+
+if (result.confidence < ESCALATE_BELOW) {
+  await slack.escalate(message, result);
+} else {
+  await tms.route(message, result);
+}
+```
+
+More messages reach a person. That's the point: a few extra minutes in the review queue are cheaper than unpicking errors in the system of record.
+
+## The gate as a dial, not a switch
+
+Once real data comes in, one threshold is rarely enough. Some ranges turn out cleaner than expected, so you are over-escalating. Some senders turn out harder than the rest — a carrier with unusually terse subject lines, for example.
+
+So instead of one threshold, use two, with overrides:
+
+```typescript
+const HARD_ESCALATE = 0.65;   // Below this: always escalate
+const SOFT_ESCALATE = 0.80;   // Below this: escalate with a note
+const CARRIER_OVERRIDES = {
+  'coldchain-freight': 0.85,   // This carrier needs a higher bar
+};
+
+const effectiveThreshold = CARRIER_OVERRIDES[carrier] ?? SOFT_ESCALATE;
+
+if (result.confidence < HARD_ESCALATE) {
+  await slack.escalate(message, result, { priority: 'high' });
+} else if (result.confidence < effectiveThreshold) {
+  await slack.escalate(message, result, { priority: 'normal', note: 'borderline — check classification' });
+} else {
+  await tms.route(message, result);
+}
+```
+
+The queue gets quieter and more meaningful: what comes through is actually uncertain, not just below an arbitrary line.
+
+## What makes a gate work
+
+The code is still three if-statements. The threshold is not an engineering problem — it's an operations problem that happens to live in code.
+
+**Keep the threshold in config, not in code.** Put it in a file the ops team can read and change without touching the codebase, and review it on a schedule.
+
+**Send context with the escalation.** Say *why* the agent escalated — what the model thought, what it was uncertain about, and who the message came from. People need enough signal to make a quick decision.
+
+**Track the gate, not just the model.** Measure how often the gate fires, how often humans agree with the model's first answer, and whether that is drifting. A model that gets slowly worse doesn't always show up in accuracy metrics — it shows up in escalation rate.
+
+**Expect to change it.** The right threshold on launch day is a guess. The right threshold three months later is a measurement.
+
+---
+
+*Want to talk through a confidence-gating problem on your workflow? [Book a call](/book).*

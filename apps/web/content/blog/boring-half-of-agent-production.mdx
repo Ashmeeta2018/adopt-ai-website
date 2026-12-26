@@ -1,0 +1,71 @@
+---
+title: "The boring half of agent production work"
+date: "2026-03-24"
+category: "Engineering"
+readMinutes: 7
+dek: "Everyone talks about prompt engineering and model selection. Nobody talks about the other half of the job."
+---
+
+There's a version of AI agent work that looks like this: clever prompts, model comparisons, benchmark runs, architecture diagrams. That version exists. It's maybe 40% of the job.
+
+The other 60% looks like this.
+
+## OAuth tokens expire
+
+Every integration we build touches an external service. QuickBooks, Zendesk, their TMS, their email server. All of them use OAuth 2.0. OAuth tokens expire.
+
+The standard expiry is one hour for an access token, thirty days for a refresh token. In practice: clients change passwords, IT rotates credentials, compliance teams revoke access, and your refresh token stops working on a Sunday evening when nobody is looking.
+
+We handle this by storing credentials in AWS Secrets Manager with automatic rotation. When a rotation happens, the agent picks up the new credentials on the next run. We test this in staging every time we ship a new integration.
+
+When a credential does fail, monitoring should catch it before the people relying on the agent do.
+
+That's not clever engineering. That's remembering that OAuth tokens expire.
+
+## APIs change their schemas
+
+Picture a carrier TMS that renames the pickup confirmation field from `pickup_id` to `confirmation_number`. The vendor sends a deprecation notice. It goes to an email alias that nobody checks.
+
+The agent starts throwing errors on pickup confirmation writes. A good confidence gate escalates rather than failing silently — but still: a schema change in a dependency broke production.
+
+We handle this with a contract test that runs every night. It calls the real API endpoint with a test payload and checks that the response schema matches what we expect. When the schema changes, the test fails, and we know before the agent does.
+
+A few lines of code, run nightly, and you hear about the schema change before it becomes an incident.
+
+## PDF layouts are not a spec
+
+Take a document extraction agent that reads invoice PDFs. It has been tested on invoices from the ten largest carriers, and it does well on them.
+
+Month two, a new carrier arrives whose PDFs use a non-standard column layout — the invoice number in the footer, the line items in a landscape-rotated table. The model has never seen this layout, and accuracy on that carrier drops.
+
+There's no fix for this that doesn't involve more examples. Collect a few dozen invoices from that carrier, have the people who know them check the labels, and test again.
+
+The boring lesson: document extraction models are only as good as the document formats they've seen. You will always encounter a new format. The question is whether you have a process for handling it — a review queue, a labelling workflow, a retrain cadence — before it causes a downstream problem.
+
+## Log storage fills up
+
+Agents run in the client's cloud account, and so do their logs. An agent that writes a structured log entry for every email it classifies, at 14,000 emails a week, produces about 60,000 entries a month. By default CloudWatch keeps them forever, so the bill only grows.
+
+Set a log retention policy on every new deployment.
+
+## Timezone bugs
+
+An agent runs on a daily schedule, defined in UTC. The team expects it at 8 AM Eastern. It runs at 8 AM UTC — 3 AM Eastern in winter, 4 AM Eastern in summer.
+
+If the downstream system is idempotent, nobody may notice for weeks. The agent has been running in the middle of the night, on yesterday's data.
+
+Define schedules in the local timezone, with explicit DST handling.
+
+## Why this matters
+
+The reason I'm writing this is not to complain. It's to say: if you're evaluating AI agent vendors on the basis of model quality, you're evaluating the wrong thing.
+
+Model quality matters. Prompt engineering matters. Architecture matters.
+
+But what determines whether your agent is still running correctly in month nine is whether the team that built it thought about OAuth rotation, schema drift, document edge cases, log retention, and timezone bugs.
+
+Those aren't exciting. They don't appear in demo videos. They are exactly the thing that separates an agent that runs for two years from one that quietly breaks in month four.
+
+---
+
+*Want to talk through what could quietly break in your workflow? [Get in touch](/contact).*
